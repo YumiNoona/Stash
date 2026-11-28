@@ -47,13 +47,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -123,8 +122,12 @@ fun HomeScreen(
     BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 17.dp)) {
         val recentLimit = if (maxHeight < 1000.dp) 3 else 4
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 96.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            DashboardHero(empty = items.isEmpty())
-            if (items.isNotEmpty()) {
+            if (items.isEmpty()) {
+                Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
+                    Text("Tap + to add your first item", style = MaterialTheme.typography.bodyMedium,
+                        color = LockrColors.TextSecondary, textAlign = TextAlign.Center)
+                }
+            } else {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Recent Items", style = MaterialTheme.typography.titleMedium,
                         color = LockrColors.TextPrimary, modifier = Modifier.weight(1f))
@@ -167,27 +170,6 @@ private fun HomeMenuAction(icon: ImageVector, label: String, modifier: Modifier 
         Spacer(Modifier.height(5.dp))
         Text(label, style = MaterialTheme.typography.labelSmall,
             color = if (enabled) LockrColors.TextPrimary else LockrColors.TextSecondary)
-    }
-}
-
-@Composable
-private fun DashboardHero(empty: Boolean) {
-    val shape = RoundedCornerShape(30.dp)
-    Box(
-        Modifier.fillMaxWidth().height(237.dp).shadow(16.dp, shape, ambientColor = Color(0x504D9ABC))
-            .clip(shape)
-            .background(Brush.linearGradient(if (LocalDarkTheme.current) listOf(LockrColors.Surface, LockrColors.Raised) else listOf(Color(0xFFEBDFFB), Color(0xFFDCF8F9), Color(0xFFFFEAD8))))
-            .border(1.dp, Color.White.copy(alpha = 0.94f), shape)
-    ) {
-        Image(painterResource(R.drawable.hero_vault_cutout), contentDescription = "Vault with cards and documents",
-            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-            if (LocalDarkTheme.current) listOf(Color(0xEE112033), Color(0x88112033), Color.Transparent) else listOf(Color(0xCFF7F5FF), Color(0x70F7F5FF), Color.Transparent), endX = 630f)))
-        Text("Your\nSecure Space", style = MaterialTheme.typography.headlineSmall,
-            color = LockrColors.TextPrimary, modifier = Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 29.dp))
-        Text(if (empty) "Tap + to get started" else "All in one place.",
-            style = MaterialTheme.typography.bodySmall, color = LockrColors.TextPrimary,
-            modifier = Modifier.align(Alignment.BottomStart).width(170.dp).padding(start = 24.dp, bottom = 22.dp))
     }
 }
 

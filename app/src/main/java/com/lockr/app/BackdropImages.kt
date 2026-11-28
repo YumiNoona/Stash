@@ -19,12 +19,6 @@ internal const val MAX_BACKDROP_BYTES = 32L * 1024 * 1024
 
 internal fun backdropSampleSize(width: Int, height: Int): Int = imageSampleSize(width, height, 1600, 1600)
 
-internal fun backdropTargetDark(target: String, currentDark: Boolean): Boolean = when (target) {
-    "Dark" -> true
-    "Light" -> false
-    else -> currentDark
-}
-
 internal fun customBackdropFile(context: Context, dark: Boolean): File {
     val prefs = context.getSharedPreferences("lockr_preferences", 0)
     val name = prefs.getString(if (dark) "backdrop_custom_dark_file" else "backdrop_custom_light_file", null)
@@ -32,9 +26,9 @@ internal fun customBackdropFile(context: Context, dark: Boolean): File {
         else File(context.filesDir, if (dark) "custom-backdrop-dark.jpg" else "custom-backdrop-light.jpg")
 }
 
-/** Stage a bounded, oriented JPEG before atomically switching either mode's preference. */
+/** Stage a bounded, oriented JPEG before atomically switching the chosen mode's preference. */
 internal suspend fun importBackdrop(context: Context, uri: Uri, target: String) = withContext(Dispatchers.IO) {
-    require(target in listOf("Both", "Light", "Dark"))
+    require(target == "Light" || target == "Dark")
     val source = File.createTempFile("backdrop-source-", ".img", context.cacheDir)
     val destination = File(context.filesDir, "custom-backdrop-${UUID.randomUUID()}.jpg")
     var decoded: Bitmap? = null
@@ -85,8 +79,8 @@ internal suspend fun importBackdrop(context: Context, uri: Uri, target: String) 
         currentCoroutineContext().ensureActive()
         val prefs = context.getSharedPreferences("lockr_preferences", 0)
         val editor = prefs.edit()
-        if (target != "Dark") editor.putString("backdrop_light", "custom").putString("backdrop_custom_light_file", destination.name)
-        if (target != "Light") editor.putString("backdrop_dark", "custom").putString("backdrop_custom_dark_file", destination.name)
+        if (target == "Light") editor.putString("backdrop_light", "custom").putString("backdrop_custom_light_file", destination.name)
+        else editor.putString("backdrop_dark", "custom").putString("backdrop_custom_dark_file", destination.name)
         if (!editor.commit()) throw IOException("Could not save the background preference.")
         committed = true
         // Keep old files for a grace period: Compose may still be decoding a previous choice.

@@ -62,10 +62,6 @@ class OperationSafetyTest {
         assertEquals(1, backdropSampleSize(800, 1200))
     }
     @Test(expected = IllegalArgumentException::class) fun rejectUnboundedBackgroundDimensions() { backdropSampleSize(40_000, 40_000) }
-    @Test fun themePreviewsUseTheChosenTarget() {
-        assertTrue(backdropTargetDark("Dark", false)); assertFalse(backdropTargetDark("Light", true))
-        assertTrue(backdropTargetDark("Both", true)); assertFalse(backdropTargetDark("Both", false))
-    }
     @Test fun slantedDocumentEdgesUsePixelDistances() {
         val points = listOf(CropCorner(.1f,.1f), CropCorner(.8f,.3f), CropCorner(.9f,.9f), CropCorner(.2f,.7f))
         assertEquals(806 to 1204, correctedDocumentSize(points, 1000, 2000))

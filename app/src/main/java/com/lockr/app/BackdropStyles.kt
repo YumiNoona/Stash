@@ -97,10 +97,11 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("lockr_preferences", 0) }
     val scope = rememberCoroutineScope()
-    var target by remember { mutableStateOf("Both") }
+    val currentDark = LocalDarkTheme.current
+    var target by remember { mutableStateOf(if (currentDark) "Dark" else "Light") }
     var importing by remember { mutableStateOf(false) }
-    var pickerTarget by remember { mutableStateOf("Both") }
-    val previewDark = backdropTargetDark(target, LocalDarkTheme.current)
+    var pickerTarget by remember { mutableStateOf(target) }
+    val previewDark = target == "Dark"
     var status by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
     val lightId = remember(revision, target) { prefs.getString("backdrop_light", "aurora") ?: "aurora" }
@@ -112,14 +113,11 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
         }
     }
     val apply: (String) -> Unit = { id ->
-        val saved = prefs.edit().apply {
-            if (target != "Dark") putString("backdrop_light", id)
-            if (target != "Light") putString("backdrop_dark", id)
-        }.commit()
+        val saved = prefs.edit().putString(if (target == "Dark") "backdrop_dark" else "backdrop_light", id).commit()
         if (saved) {
             revision++
             BackdropSelection.revision++
-            status = "Applied to ${target.lowercase()} mode${if (target == "Both") "s" else ""}."
+            status = "Applied to ${target.lowercase()} mode."
         } else status = "Could not save this background. Try again."
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -130,7 +128,7 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
                 importBackdrop(context, uri, selectedTarget)
                 revision++
                 BackdropSelection.revision++
-                status = "Applied to ${selectedTarget.lowercase()} mode${if (selectedTarget == "Both") "s" else ""}."
+                status = "Applied to ${selectedTarget.lowercase()} mode."
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (error: Exception) { status = error.message ?: "Could not use this image. Your previous background is unchanged." }
             finally { importing = false }
@@ -138,10 +136,17 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
     }
     Box(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Column(Modifier.fillMaxSize().padding(top = 86.dp)) {
-            Text("Apply to", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 7.dp))
+            Text("Preview and apply to", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 7.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Both", "Light", "Dark").forEach { option ->
-                    FilterChip(target == option, enabled = !importing, onClick = { target = option; revision++ },
+                listOf("Light", "Dark").forEach { option ->
+                    FilterChip(target == option, enabled = !importing, onClick = {
+                        if (prefs.edit().putString("theme_mode", option.lowercase()).commit()) {
+                            target = option
+                            status = ""
+                            revision++
+                            BackdropSelection.revision++
+                        } else status = "Could not switch appearance. Try again."
+                    },
                         label = { Text(option) })
                 }
             }
@@ -151,11 +156,7 @@ fun BackdropSettingsScreen(onBack: () -> Unit) {
                 contentPadding = PaddingValues(bottom = 25.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(BACKDROP_PRESETS) { preset ->
-                    val selected = when (target) {
-                        "Light" -> lightId == preset.id
-                        "Dark" -> darkId == preset.id
-                        else -> lightId == preset.id && darkId == preset.id
-                    }
+                    val selected = if (target == "Dark") darkId == preset.id else lightId == preset.id
                     Box(Modifier.fillMaxWidth().height(133.dp).clip(RoundedCornerShape(20.dp))
                         .clickable(enabled = !importing) { apply(preset.id) }
                         .border(if (selected) 2.dp else 1.dp, if (selected) LockrColors.Accent else LockrColors.Line,
