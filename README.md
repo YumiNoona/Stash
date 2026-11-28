@@ -30,7 +30,7 @@ Six captures from the production app, using **fictional sample data**. No sample
 <table>
   <tr><th align="center">Your space</th><th align="center">Your cards</th><th align="center">Your documents</th></tr>
   <tr>
-    <td><img src="web/assets/screenshots/home.webp" alt="Home with sample cards and documents" width="250"></td>
+    <td><img src="web/assets/screenshots/home.webp" alt="Home with sample saved items" width="250"></td>
     <td><img src="web/assets/screenshots/cards.webp" alt="Sample payment cards with custom artwork" width="250"></td>
     <td><img src="web/assets/screenshots/documents.webp" alt="Sample documents organized into folders" width="250"></td>
   </tr>
